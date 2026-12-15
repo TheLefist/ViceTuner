@@ -254,7 +254,7 @@ int main(void) {
             /* Anti-Lag-only: old configs (no marker, reflex=0) are upgraded once to reflex=1 */
             lf = fopen(p, "w");
             assert(lf != NULL);
-            fprintf(lf, "fps=40\\nreflex=0\\n");
+            fprintf(lf, "fps=40\nreflex=0\n");
             fclose(lf);
             assert(vt_config_load(&c2, p) == 0 && c2.reflex == 1u && c2.fg == 0u);
             unlink(p);
@@ -262,7 +262,7 @@ int main(void) {
             /* ...but an explicit reflex=0 written by this variant (marker present) is respected */
             lf = fopen(p, "w");
             assert(lf != NULL);
-            fprintf(lf, "antilag_only=1\\nfps=40\\nreflex=0\\n");
+            fprintf(lf, "antilag_only=1\nfps=40\nreflex=0\n");
             fclose(lf);
             assert(vt_config_load(&c2, p) == 0 && c2.reflex == 0u && c2.fps == 40u);
             unlink(p);
