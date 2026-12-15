@@ -12,14 +12,14 @@
 
 # ViceTuner *(formerly GTA VI FPS Unlocker)*
 
-An all-in-one `.elf` runtime payload for jailbroken **PlayStation 5** & **PS5 Pro** consoles combining our **GTA VI FPS Unlocker**, native **PS5 GPU Frame Generation & VRR LFC**, **120 Hz auto-negotiation**, **PS5 ReShade**, **Live Camera FOV & 21:9/32:9 Ultrawide**, **Anti-Downgrade toggles**, **Dynamic Weather**, and an embedded **Web UI (`http://<PS5-IP>:6160`)**—all in a single payload, without modifying any game files on disk.
+An `.elf` runtime payload for jailbroken **PlayStation 5** & **PS5 Pro** consoles with **standalone PS5 Anti-Lag** for GTA VI. This branch keeps the GTA VI FPS unlocker, 120 Hz support, PS5 ReShade, camera/world controls and Web UI, but **Frame Generation is deliberately disabled**. Anti-Lag works at native 30/40/60 FPS and does not reserve the 64 MB FrameGen pool or register extra swapchain buffers.
 
 ## Features
 
 | Feature | What you get in-game |
 |---|---|
 | **FPS Unlocker, DRS & 120 Hz** | Unlock 30 FPS up to `40 / 60 FPS` (or `30 -> 60` / `40 -> 80` / `40 -> 120 FPS` with FrameGen) with exact 1.0x `fwTimer` speed, custom `TAA2U` (Base PS5) / `PSSR` (PS5 Pro) render scale (`res_pct`), **Live Dynamic Resolution Scaling (`drs`)**, `1080p`/`1440p` output, automatic HDMI 120 Hz with 60 Hz fallback (with 30 s wait + `RegisterBuffers2` fallback), **universal 120 FPS in Map menu**, **DualSense `L1 + R1 + D-Pad` shortcuts** (30 FPS Minigame toggle, live ReShade preset cycling, live FG mode switch), `pro_highres`/`base_highres`, zero-cost AOB fallback, and `CE-108255-1` close-game fix. |
-| **Native Frame Generation (`fg=1`), Reflex & GPU Post-Processing** | 100% native PS5 Oberon GPU compute shader (`gfx1013`, 64 MB RAM) with **three live-switchable FG modes**: **Low-Latency 2x** (`fg_mode=0`: forward `N -> N+0.5` + DualSense ATW, 0 ms holdback), **Smooth 2x** (`fg_mode=1`, default: zero-stall 4-slot FIFO ring, bidirectional `N-1 <-> N` via real MV + Depth with 3×3 foreground dilation & instant Options/Pause bypass), and **Smooth 3x** (`fg_mode=2`, experimental `40 -> 120 FPS` on 120 Hz, zero extra VRAM). Includes **PS5 Reflex / Anti-Lag** (`reflex=1`: GPU EOP queue cap, `-15` to `-25 ms` input lag), **Native PS5 GPU RCAS Sharpening** (`fg_sharpness=0..100`), **Depth-Based GPU Effects** (`fg_depth_fx`: Foreground-Only RCAS & Photo-Mode Depth Bokeh DoF), **VRR LFC** (`lfc=1`), and automatic PS5 HDMI VRR detection. |
+| **Standalone PS5 Anti-Lag** | Hooks only `sceAgcDriverSubmitDcb`, reads the command list's terminal GPU `PKT3_RELEASE_MEM` EOP fence, submits the current work, then waits briefly for the previous submission. The CPU queue is kept close to one in-flight GPU frame. Works without Frame Generation, interpolation, extra swapchain buffers, shader dispatch or the 64 MB FG memory reservation. Controlled by `reflex=1` and can be toggled live in the Web UI. |
 | **Web UI (`:6160`), Telemetry & Media Tile** | Minimalist PS5-style Web UI (`http://<PS5-IP>:6160`) with a dedicated **Frame Generation** section, **hardware-filtered PS5 Fat/Slim & Pro presets** (`CFI-7xxx` / 18 GB / PSSR Pro detection), live **VRR ON/OFF** status badge, **Live Frame-Time Graph**, **CPU/SoC temperatures**, DualSense-friendly `−`/`+` steppers, and a PS5 home Media Tile shortcut. Automatically migrates legacy `/data/gtavi-unlockfps/fps.txt`. |
 | **PS5 ReShade & Live Telemetry** | Real-time PostFX calibration—not just simple color tints. Switch between **16 zero-flicker Timecycle profiles** (*Stock, Vice City Neon, Crisp & Clear, Filmic Cinema, Clear Night, Miami Sunset, OLED True Black, Natural Daylight, Gritty Liberty, Neo-Noir B&W, Cyberpunk 2084, 80s VHS Retro, Tropical HDR, Teal & Orange, Vintage Sepia, Emerald Cinema*) and fine-tune **Saturation, Exposure, Color Temperature, and Bloom** plus **4 toggles** (*Vignette, Film Grain, Chromatic Aberration, Lens Distortion*)—all persisted in `config.txt`—alongside a **Live FPS counter**. |
 | **Live Camera & World Controls** | Adjust camera FOV (`0.70x–1.40x`) and **21:9 / 32:9 Ultrawide** simultaneously live, toggle **Anti-Downgrade** (Sky Fix, LOD Lock, Action-Mode Quality Lock), and control **Dynamic Weather** (`weather_fix=1..5`: chapter-aware `Auto` or seasonal cycles `Foggy / Rainy / Sunny / Stormy` — transitions gradually over a few minutes, not instant). |
@@ -46,7 +46,7 @@ An all-in-one `.elf` runtime payload for jailbroken **PlayStation 5** & **PS5 Pr
 1. Send `ViceTuner_v*.elf` to your PS5 via **PS5 Payload Manager** (PLDMGR), `etaHEN`, or `elfldr` (port `9021`).
 2. A PS5 notification appears with your Web UI address: **`ViceTuner v2.3.2` / `Ready at http://<PS5-IP>:6160`**.
 3. Open `http://<PS5-IP>:6160` on your phone, PC, or PS5 browser (`http://127.0.0.1:6160`) to adjust boot options (**Performance** tab) before launching GTAVI *(or edit `/data/vicetuner/config.txt` directly)*.
-4. Launch **GTAVI** *(start the payload **before** launching the game so 120 Hz negotiation, Frame Generation, `TAA2U`/`PSSR` scaling, and boot quality tweaks apply before init)*.
+4. Launch **GTAVI** *(start the payload **before** launching the game so 120 Hz negotiation, Anti-Lag hook installation, `TAA2U`/`PSSR` scaling, and boot quality tweaks apply before init)*.
 5. Use the **Performance**, **Visual Presets**, **ReShade**, and **Camera & World** tabs live in-game—most options apply instantly without restarting. Sending the payload again automatically replaces any running daemon instance.
 
 ## Configuration & Presets
@@ -58,26 +58,15 @@ Settings are stored in `/data/vicetuner/config.txt` *(existing `/data/gtavi-unlo
 
 Logs are saved to `/data/vicetuner/vicetuner.log`.
 
-## Frame Generation
+## Standalone Anti-Lag
 
-<p align="center">
-  <img src="assets/fg_how_it_works.svg?v=2.2.0" alt="How ViceTuner Dual-Mode Frame Generation Works" width="100%" />
-</p>
+This branch separates the PS5 Reflex-style queue limiter from Frame Generation. It does **not** create generated frames, allocate the 64 MB FG pool, alter the game's swapchain, or change the game's FPS cap.
 
-Enable **`fg=1`** in the Web UI (**Performance -> Frame Generation**) or `config.txt` **before launching GTAVI** (required at boot to reserve 64 MB from the Main Pool for the 3rd and 4th swapchain buffers (`buf[2]` & `buf[3]`); once launched with `fg=1`, pausing/resuming FG, switching modes, Reflex, ATW, RCAS Sharpness, and Depth Effects all apply live):
+The runtime hooks `sceAgcDriverSubmitDcb`, extracts the GPU EOP fence from the submitted command list, submits the current work, and then waits briefly for the previous EOP fence. The wait is capped at 120 checks with 100 µs sleeps (a nominal 12 ms check budget); if the previous frame is still running, the hook times out and lets the game continue. The purpose is to keep the CPU from building a deep queue ahead of the GPU.
 
-* **Mode 1 — `Smooth 2x` (`fg_mode=1`, default — recommended sweet spot for `30 -> 60` & `40 -> 80 FPS`):** Zero-stall 4-slot FIFO ring with bidirectional interpolation (`N-1 <-> N`) using GTA VI's real motion vectors, 3×3 foreground MV dilation, `prev_depth` Frame `N-1` depth history, fast-motion 1-tap bypass, uniform RCAS/Depth FX on both real and generated frames, and instant 0-ms Options/Pause bypass on both 60 Hz and 120 Hz displays.
-* **Mode 2 — `Low-Latency 2x` (`fg_mode=0`, zero holdback for `40 -> 80 FPS`):** Forward extrapolation (`N -> N+0.5`) combined with 120 Hz HDMI scanout (`8.3 ms`) and live **DualSense ATW** right-stick camera prediction (`-8` to `12.5 ms` camera turn latency). Real frames present immediately with **0 ms holdback**.
-* **Mode 3 — `Smooth 3x` (`fg_mode=2`, experimental `40 -> 120 FPS` on 120 Hz):** Emits 2 bidirectional intermediate frames per real frame pair (`t = 0.333, 0.667`) at 8.33 ms 120 Hz cadence using `buf[2]` (`t = 0.333`) and `buf[3]` (`t = 0.667`) within the shared 64 MB FG allocation. Because 120 Hz leaves zero VRR ceiling headroom when base frames fluctuate above `25.0 ms` (and uses a wider 2/3-frame warp), **Smooth 2x (`40 -> 80 FPS`)** remains the smoothest option on 120 Hz VRR displays. Automatically falls back to Smooth 2x on 60 Hz TVs or whenever base frame times exceed `29 ms` (~34.5 FPS).
-* **PS5 Reflex / Anti-Lag (`reflex=1`):** Syncs the CPU to Frame `N-1`'s GPU EOP fence right after submitting Frame `N`, capping the CPU render queue to 1 frame (`-15` to `-25 ms` input lag) with zero GPU bubble. Requires active Frame Generation (`fg=1`); most noticeable in GPU-bound scenarios (~99% GPU load, e.g. Low-Latency 2x).
-* **Native PS5 GPU Post-Processing (`gfx1013`):** Requires active `fg=1`. Runs **uniformly on both real and generated frames in Smooth 2x** (zero sharpness/DoF flicker between frames; 0.000 ms GPU cost when OFF). Includes RIS-style **Motion-Aware RCAS Sharpening** (`fg_sharpness=0..100`, with noise floor, halo ceiling & motion-adaptive clarity) plus live **Depth-Based GPU Effects** (`fg_depth_fx=1` Foreground-Only RCAS — requires `fg_sharpness > 0`, `fg_depth_fx=2` Photo-Mode Background Bokeh DoF with live Focus Distance).
-* **100% native on PS5 (64 MB RAM — incompatible with `base_highres=1` on Base PS5, which is automatically skipped when `fg=1` to prevent `CE-108255-1`):** Runs directly on `libSceAgcDriver` (`gfx1013` Oberon compute shader) in both HDR and SDR — no PC, capture card, external DLLs, or 1 GiB memory cuts needed.
-* **VRR LFC (`lfc=1`):** Zero-artifact low-framerate compensation for 120 Hz VRR displays: the console repeats each real frame through its flip rate (no GPU cost, no 3rd buffer), keeping VRR smooth down to ~22 FPS. ViceTuner automatically detects your PS5's HDMI VRR state via `libSceRegMgr` and shows a live `VRR ON / OFF` badge in the Web UI.
-* **DualSense In-Game Shortcuts (`L1 + R1 + D-Pad`, `L2`/`R2` released — toggleable live via `shortcuts=1/0` in Web UI for phone cheat codes):**
-  * **`L1 + R1 + D-Pad Down`:** Toggle **30 FPS Minigame Mode** (for frame-stepped `.ysc` minigames like safe cracking / hotwiring).
-  * **`L1 + R1 + D-Pad Left / Right`:** Cycle through all **16 ReShade presets** live with a PS5 toast.
-  * **`L1 + R1 + D-Pad Up`:** Cycle **FrameGen Mode** (`Low-Latency 2x -> Smooth 2x -> Smooth 3x` on 120 Hz, or `Low-Latency 2x <-> Smooth 2x` on 60 Hz) live.
-* **Warmup & 120 Hz tip:** Allow ~15–20 seconds after loading into gameplay for FG pacing to lock in. On some 120 Hz monitors/TVs, disabling VRR in PS5 display settings (fixed 120 Hz) can further reduce panel overdrive ghosting.
+Anti-Lag is ON by default in this branch. Toggle **Performance → PS5 Anti-Lag**, or set `reflex=1` in `/data/vicetuner/config.txt`. Set `reflex=0` to disable it. The switch is applied live. Existing configs that explicitly contain `reflex=0` remain OFF until changed.
+
+**Important:** this is a native PS5 GPU-fence queue limiter inspired by the purpose of Reflex/Anti-Lag; it is not NVIDIA Reflex SDK. The claimed input-lag reduction depends on the game's CPU/GPU bottleneck and must be measured on-console.
 
 ## Community & Bug Reports
 
