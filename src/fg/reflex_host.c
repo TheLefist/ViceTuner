@@ -7,6 +7,7 @@
 #ifndef HOST_TEST
 #include "reflex_runtime_blob.h"
 #include <ps5/kernel.h>
+#include <sys/types.h>
 #include <string.h>
 
 int reflex_runtime_install(uint32_t pid, uint64_t base) {
