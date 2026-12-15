@@ -48,6 +48,7 @@
 #define FG_RT_CTRL_RVA         0x0a3eda30u
 #define FG_RT_SYMS_RVA         0x0a3eda40u
 #define FG_RT_CTX_RVA          0x0dc86900u
+#define REFLEX_RT_CTX_RVA      0x0dc86940u /* standalone Anti-Lag state when FG is disabled */
 #define FG_TARGET_FT_US_RVA    0x0e3be220ull /* g_TargetFrameTimeUs in eboot.bin */
 #define VT_REQ_FRAMELOCK_RVA   0x0e7bbb08ull /* g_RequestedFrameLock (0xff = auto) */
 #define FG_WEATHER_STATE_RVA   0x0d796d10ull /* CWeather runtime state for telemetry */

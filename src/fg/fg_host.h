@@ -16,11 +16,15 @@ void wait_and_dump_fg_runtime(uint32_t pid, uint64_t base, uint32_t weather_fix)
  * PF_X cave (preferring a game-private app0 PRX .text tail, falling back to
  * eboot.bin's .text tail), its FG_RT_BASE_MAGIC relocation, and whether the
  * FrameGen runtime is already in the game. */
+int      find_private_exec_cave(uint32_t pid, uint64_t base,
+                                const uint8_t *patched_blob, size_t blob_sz,
+                                size_t magic_off, uint64_t *out_va);
 int      find_clean_exec_cave(uint32_t pid, uint64_t base,
                               const uint8_t *patched_blob, size_t blob_sz,
                               size_t magic_off, uint64_t *out_va);
 int      patch_fg_blob_base(uint8_t *blob, size_t len, uint64_t eboot_base,
                             size_t *out_magic_off);
 uint64_t fg_runtime_cave_va(uint32_t pid, uint64_t base);
+int reflex_runtime_install(uint32_t pid, uint64_t base);
 
 #endif /* FG_HOST_H */

@@ -33,7 +33,7 @@ void vt_config_defaults(struct vt_config *cfg) {
     cfg->fg_sharpness    = 0u; /* default: OFF */
     cfg->fg_depth_fx     = 0u; /* default: OFF */
     cfg->fg_dof_focus    = 50u;
-    cfg->reflex          = 0u;
+    cfg->reflex          = 1u;
     cfg->atw             = 1u;
     cfg->lfc             = 0u;
     cfg->shortcuts       = 1u;
@@ -93,10 +93,11 @@ void vt_config_clamp(struct vt_config *cfg) {
     cfg->motion_blur = cfg->motion_blur ? 1u : 0u;
     cfg->close_fix   = cfg->close_fix ? 1u : 0u;
     if (cfg->weather_fix > 5u) cfg->weather_fix = 1u;
-    if (cfg->fg > 1u) { /* fg=2 was VRR LFC in v2.0.0: that is lfc=1 now */
+    if (cfg->fg > 1u) { /* fg=2 was VRR LFC in v2.0.0: preserve as lfc=1 */
         cfg->fg  = 0u;
         cfg->lfc = 1u;
     }
+    cfg->fg = 0u; /* Anti-Lag-only variant: Frame Generation is intentionally disabled. */
     if (cfg->fg_mode > 2u) cfg->fg_mode = 1u;
     if (cfg->fg_sharpness > 100u) cfg->fg_sharpness = 100u;
     if (cfg->fg_depth_fx > 2u)    cfg->fg_depth_fx = 0u;

@@ -85,7 +85,7 @@ static int ends_with_prx_only(const char *path) {
     return 1;
 }
 
-static int find_private_prx_cave(uint32_t pid, uint64_t base,
+int find_private_exec_cave(uint32_t pid, uint64_t base,
                                  const uint8_t *patched_blob, size_t blob_sz,
                                  size_t magic_off, uint64_t *out_va) {
     static const char *const PRIVATE_PRXS[] = {
@@ -247,7 +247,7 @@ int find_clean_exec_cave(uint32_t pid, uint64_t base,
 
     /* Pass 1 (preferred): game-private app0 PRX .text tail. Keeps eboot.bin's
      * .text tail clear for VI-Patch / other mods and removes the 5696 B cap. */
-    if (find_private_prx_cave(pid, base, patched_blob, blob_sz, magic_off, out_va))
+    if (find_private_exec_cave(pid, base, patched_blob, blob_sz, magic_off, out_va))
         return 1;
 
     /* Pass 2 (fallback): eboot.bin .text tail (0x8f69300..0x8f6c000). */

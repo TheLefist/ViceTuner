@@ -54,7 +54,7 @@
 #include <ps5/kernel.h>
 #endif
 
-#define TOOL_VERSION "2.3.2"
+#define TOOL_VERSION "2.3.2-antilag"
 
 /* Process name shown by payload managers (PLDMGR lists names ending in .elf;
  * kernel keeps at most 19 chars). */
@@ -1247,6 +1247,8 @@ static int patch_gtavi_session(uint32_t pid, const char *titleid, int already_op
 
     if (g_cfg.fg)
         fg_probe_hooked = install_fg_runtime(pid, base, frozen, &fg_probe_alr, g_cfg.output_res);
+    else
+        reflex_runtime_install(pid, base);
 
     update_live_globals(pid, base);
 #ifndef HOST_TEST
@@ -1319,7 +1321,7 @@ static int need_early_freeze(void) {
     return need_fast_poll() || g_cfg.refresh_hz != REFRESH_HZ_60 || g_cfg.output_res != 0 ||
            g_cfg.pro_rt_half != 0 || g_cfg.pro_taa2u != 0 || g_cfg.low_shadows != 0 ||
            g_cfg.low_reflections != 0 || g_cfg.low_volumetric != 0 || g_cfg.lod_scale != 0 ||
-           g_cfg.low_bvh != 0 || g_cfg.motion_blur == 0 || g_cfg.fg != 0 || g_cfg.weather_fix != 0;
+           g_cfg.low_bvh != 0 || g_cfg.motion_blur == 0 || g_cfg.fg != 0 || g_cfg.reflex != 0 || g_cfg.weather_fix != 0;
 }
 
 int main(void) {
