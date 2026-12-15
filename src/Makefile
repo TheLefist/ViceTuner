@@ -43,10 +43,10 @@ reflex_runtime_blob.h: fg/reflex_runtime.c fg/reflex_runtime.h fg/fg_runtime.ld 
 	$(CC) $(FG_CFLAGS) -c fg/reflex_runtime.c -o reflex_runtime.o
 	$(LD) -T fg/fg_runtime.ld --build-id=none -o reflex_runtime.elf reflex_runtime.o
 	$(OBJCOPY) -O binary -j .text reflex_runtime.elf reflex_runtime.bin
-	@sz=$(wc -c < reflex_runtime.bin); echo "REFLEX_RUNTIME_BLOB size: $sz B"
+	@sz=$$(wc -c < reflex_runtime.bin); echo "REFLEX_RUNTIME_BLOB size: $$sz B"
 	{ echo '/* Auto-generated from fg/reflex_runtime.c */'; \
 	  echo 'static const uint8_t REFLEX_RUNTIME_BLOB[] = {'; \
-	  od -An -tx1 -v reflex_runtime.bin | awk '{ for (i=1; i<=NF; i++) printf "0x%s,", $i; printf "\n"; }'; \
+	  od -An -tx1 -v reflex_runtime.bin | awk '{ for (i=1; i<=NF; i++) printf "0x%s,", $$i; printf "\n"; }'; \
 	  echo '};'; } > $@
 	rm -f reflex_runtime.o reflex_runtime.elf reflex_runtime.bin
 lfc_runtime_blob.h: lfc/lfc_runtime.c lfc/lfc_runtime.h lfc/lfc_sched.h fg/fg_runtime.ld fg/fg_runtime.h offsets.h
