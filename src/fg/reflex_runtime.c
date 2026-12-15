@@ -135,7 +135,7 @@ int64_t reflex_hook_submit_dcb(uint64_t a0, uint64_t a1, uint64_t a2,
     rc = original(a0, a1, a2, a3, a4, a5);
 
     if (locked) {
-        if (rc == 0 && have_new_eop) {
+        if (rc == 0 && have_new_eop && new_eop_val != ctx->last_eop_val) {
             /* Preserve the previous VA as well as its value: labels need not share one address. */
             wait_eop_va = ctx->last_eop_va;
             wait_eop_val = ctx->last_eop_val;

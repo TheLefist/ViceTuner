@@ -6,6 +6,7 @@
 #include "vt_timecycle.h"
 #include "vt_camera.h"
 #include "vt_antidowngrade.h"
+#include "reflex_runtime.h"
 #include <assert.h>
 #include <math.h>
 
@@ -94,6 +95,8 @@ int main(void) {
         assert(sizeof(struct fg_rt_ctx) == 256u);
         assert(NEW_ARRAY_END_RVA <= FG_RT_CTX_RVA);
         assert(FG_RT_CTX_RVA + sizeof(struct fg_rt_ctx) <= 0xdc87000u);
+        assert(REFLEX_RT_CTX_RVA >= LFC_RT_CTX_RVA + sizeof(struct lfc_rt_ctx));
+        assert(REFLEX_RT_CTX_RVA + sizeof(struct reflex_rt_ctx) <= LFC_RT_CTX_END_RVA);
     }
 
     /* ViceTuner unit tests: vt_config, vt_timecycle, vt_camera */
@@ -102,7 +105,7 @@ int main(void) {
         char json[1024];
         const char *tmp_cfg = "/tmp/vt_test_config.txt";
         vt_config_defaults(&cfg);
-        assert(cfg.fps == 60u && cfg.fg == 0u && cfg.web_port == 6160u);
+        assert(cfg.fps == 60u && cfg.fg == 0u && cfg.reflex == 1u && cfg.web_port == 6160u);
         assert(vt_config_set_kv(&cfg, "fps", "30") == 0 && cfg.fps == 30u);
         assert(vt_config_set_kv(&cfg, "fps", "999") == 0 && cfg.fps == 120u);
         assert(vt_config_set_kv(&cfg, "refresh_hz", "auto") == 0 && cfg.refresh_hz == 0u);
@@ -112,7 +115,7 @@ int main(void) {
         assert(vt_config_set_kv(&cfg, "preset", "15") == 0 && cfg.preset == 15u);
         assert(vt_config_set_kv(&cfg, "preset", "99") == 0 && cfg.preset == 0u);
         assert(vt_config_set_kv(&cfg, "fg", "2") == 0 && cfg.fg == 0u && cfg.lfc == 1u); /* v2.0.0's VRR LFC */
-        assert(vt_config_set_kv(&cfg, "fg", "1") == 0 && cfg.fg == 1u);
+        assert(vt_config_set_kv(&cfg, "fg", "1") == 0 && cfg.fg == 0u); /* Anti-Lag-only: FG is forced OFF */
         assert(vt_config_set_kv(&cfg, "lfc", "7") == 0 && cfg.lfc == 1u);
         assert(vt_config_set_kv(&cfg, "daemon", "1") == 0);
         assert(vt_config_set_kv(&cfg, "fg_mode", "1") == 0);
@@ -246,6 +249,29 @@ int main(void) {
             fprintf(lf, "fg=2\nlfc=0\n");
             fclose(lf);
             assert(vt_config_load(&c2, p) == 0 && c2.fg == 0u && c2.lfc == 0u);
+            unlink(p);
+
+            /* Anti-Lag-only: old configs (no marker, reflex=0) are upgraded once to reflex=1 */
+            lf = fopen(p, "w");
+            assert(lf != NULL);
+            fprintf(lf, "fps=40\\nreflex=0\\n");
+            fclose(lf);
+            assert(vt_config_load(&c2, p) == 0 && c2.reflex == 1u && c2.fg == 0u);
+            unlink(p);
+
+            /* ...but an explicit reflex=0 written by this variant (marker present) is respected */
+            lf = fopen(p, "w");
+            assert(lf != NULL);
+            fprintf(lf, "antilag_only=1\\nfps=40\\nreflex=0\\n");
+            fclose(lf);
+            assert(vt_config_load(&c2, p) == 0 && c2.reflex == 0u && c2.fps == 40u);
+            unlink(p);
+
+            /* save -> load round-trip keeps reflex=0 (marker is written on save) */
+            vt_config_defaults(&c);
+            c.reflex = 0u;
+            assert(vt_config_save(&c, p) == 0);
+            assert(vt_config_load(&c2, p) == 0 && c2.reflex == 0u);
             unlink(p);
         }
     }

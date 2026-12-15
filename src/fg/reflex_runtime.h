@@ -2,6 +2,7 @@
 #pragma once
 #include <stdint.h>
 #include "offsets.h"
+#include "../lfc/lfc_runtime.h"
 
 #define REFLEX_ENTRY_SUBMIT_DCB 0x00u
 #define REFLEX_CTX_MAGIC        0x52454658u /* 'REFX' */
@@ -19,7 +20,7 @@ struct reflex_rt_ctx {
     uint32_t timeouts;
 };
 _Static_assert(sizeof(struct reflex_rt_ctx) == 56u, "reflex_rt_ctx ABI size");
-_Static_assert(REFLEX_RT_CTX_RVA >= FG_RT_CTX_RVA + 0x40u,
-               "Reflex state must not overlap the Pause/120 exec counter");
-_Static_assert(REFLEX_RT_CTX_RVA + sizeof(struct reflex_rt_ctx) <= FG_RT_CTX_RVA + 0x100u,
-               "Reflex state must stay inside the unused FG context tail");
+_Static_assert(REFLEX_RT_CTX_RVA >= LFC_RT_CTX_RVA + sizeof(struct lfc_rt_ctx),
+               "Reflex state must not overlap the live LFC context");
+_Static_assert(REFLEX_RT_CTX_RVA + sizeof(struct reflex_rt_ctx) <= LFC_RT_CTX_END_RVA,
+               "Reflex state must stay inside the unused LFC status-page tail");
