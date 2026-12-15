@@ -10,6 +10,8 @@ int main(void) {
         return 3;
     if (REFLEX_RT_CTX_RVA + sizeof(struct reflex_rt_ctx) > LFC_RT_CTX_END_RVA)
         return 4;
+    if (REFLEX_CTX_MAGIC == REFLEX_LEGACY_CTX_MAGIC)
+        return 5;
     puts("Anti-Lag context layout OK");
     return 0;
 }

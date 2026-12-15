@@ -2,18 +2,18 @@
  * The scan ignores shared system libraries and does not fall back to eboot.bin. */
 #include "exec_cave.h"
 #include "proc_io.h"
+#include <sys/types.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/sysctl.h>
 #include <sys/user.h>
-#include <sys/types.h>
 #include <ps5/kernel.h>
 
 int patch_antilag_blob_base(uint8_t *blob, size_t len, uint64_t eboot_base,
                             size_t *out_magic_off) {
-    uint64_t magic = 0x4756464742415345ULL; /* 'GVFGBASE' */
+    uint64_t magic = 0x4756464742415345ULL;
     uint8_t pat[8], rep[8];
     size_t i;
     int patched = 0;
@@ -130,7 +130,6 @@ int find_private_exec_cave(uint32_t pid, uint64_t base,
             memcpy(pbuf, kv->kve_path, avail);
             pbuf[avail] = '\0';
         }
-        /* Never touch shared system libraries. */
         if (strstr(pbuf, "/system/") || strstr(pbuf, "/system_ex/") ||
             strstr(pbuf, "/system_tmp/") || strstr(pbuf, ".sprx"))
             continue;
