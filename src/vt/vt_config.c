@@ -246,6 +246,7 @@ int vt_config_load(struct vt_config *cfg, const char *path) {
 
     char line[256];
     int saw_lfc = 0;
+    int saw_antilag_marker = 0;
     uint32_t explicit_lfc = 0u;
     while (fgets(line, sizeof(line), f)) {
         char *hash = strchr(line, '#');
@@ -256,6 +257,12 @@ int vt_config_load(struct vt_config *cfg, const char *path) {
         char *k = trim_ws(line);
         char *v = trim_ws(eq + 1);
         if (*k && *v) {
+            if (strcmp(k, "antilag_only") == 0) {
+                uint32_t version = 0u;
+                if (parse_u32_strict(v, &version) && version >= 1u)
+                    saw_antilag_marker = 1;
+                continue;
+            }
             if (strcmp(k, "lfc") == 0) {
                 uint32_t lv = 0u;
                 if (parse_u32_strict(v, &lv)) {
@@ -267,6 +274,10 @@ int vt_config_load(struct vt_config *cfg, const char *path) {
         }
     }
     fclose(f);
+    /* Old configs persisted reflex=0 because the FG-coupled option defaulted OFF.
+     * Upgrade them once so this Anti-Lag-only variant starts enabled. */
+    if (!saw_antilag_marker)
+        cfg->reflex = 1u;
     if (saw_lfc)
         cfg->lfc = explicit_lfc; /* explicit lfc= takes priority over legacy fg=2 */
     vt_config_clamp(cfg);
@@ -285,6 +296,7 @@ int vt_config_save(const struct vt_config *cfg, const char *path) {
     const char *hz_s = (cfg->refresh_hz == 0u) ? "auto" :
                        (cfg->refresh_hz == 120u ? "120" : "60");
     fprintf(f,
+        "antilag_only=1\n"
         "fps=%u\n"
         "res_pct=%u\n"
         "refresh_hz=%s\n"
